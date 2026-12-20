@@ -1,4 +1,3 @@
-
 package com.workconnect.controller;
 
 import java.io.IOException;
@@ -17,6 +16,10 @@ public class AdminLoginServlet extends HttpServlet {
 
     private static final long serialVersionUID = 1L;
 
+    private static final int MAX_ATTEMPTS = 5;
+
+    private static final long LOCK_TIME = 5 * 60 * 1000L;
+
     @Override
     protected void doPost(HttpServletRequest request,
                           HttpServletResponse response)
@@ -24,9 +27,13 @@ public class AdminLoginServlet extends HttpServlet {
 
         request.setCharacterEncoding("UTF-8");
 
+        response.setHeader("Cache-Control", "no-store");
+
         HttpSession oldSession = request.getSession(false);
 
         String token = request.getParameter("adminToken");
+
+        // Step 1: Verify security token
 
         if (oldSession == null || token == null ||
             !token.equals(oldSession.getAttribute("adminToken"))) {
@@ -35,8 +42,33 @@ public class AdminLoginServlet extends HttpServlet {
             return;
         }
 
+        // Step 2: Check temporary login restriction
+
+        Long lockUntil =
+            (Long) oldSession.getAttribute("adminLockUntil");
+
+        if (lockUntil != null) {
+
+            if (System.currentTimeMillis() < lockUntil) {
+
+                response.setHeader("Retry-After", "300");
+
+                response.sendError(429,
+                    "Too many login attempts. Try again later.");
+
+                return;
+            }
+
+            oldSession.removeAttribute("adminLockUntil");
+            oldSession.removeAttribute("adminLoginAttempts");
+        }
+
+        // Step 3: Read login details
+
         String email = request.getParameter("email");
         String password = request.getParameter("password");
+
+        // Step 4: Validate input
 
         if (email == null || email.isBlank() ||
             email.length() > 150 ||
@@ -53,9 +85,13 @@ public class AdminLoginServlet extends HttpServlet {
 
         try {
 
+            // Step 5: Verify credentials
+
             int adminId = dao.login(email, password);
 
-            if (adminId != -1) {
+            if (adminId > 0) {
+
+                // Prevent session fixation
 
                 oldSession.invalidate();
 
@@ -76,8 +112,36 @@ public class AdminLoginServlet extends HttpServlet {
 
             } else {
 
+                // Count unsuccessful login attempts
+
+                Integer attempts = (Integer)
+                    oldSession.getAttribute("adminLoginAttempts");
+
+                if (attempts == null) {
+                    attempts = 0;
+                }
+
+                attempts++;
+
+                oldSession.setAttribute(
+                    "adminLoginAttempts", attempts);
+
+                if (attempts >= MAX_ATTEMPTS) {
+
+                    oldSession.setAttribute(
+                        "adminLockUntil",
+                        System.currentTimeMillis() + LOCK_TIME);
+
+                    response.setHeader("Retry-After", "300");
+
+                    response.sendError(429,
+                        "Too many login attempts. Try again later.");
+
+                    return;
+                }
+
                 request.setAttribute("error",
-                        "Invalid email or password.");
+                    "Invalid email or password.");
 
                 request.getRequestDispatcher("/admin/login.jsp")
                        .forward(request, response);
@@ -87,8 +151,7 @@ public class AdminLoginServlet extends HttpServlet {
 
             log("Admin login failed", e);
 
-            response.sendError(500,
-                    "Unable to login.");
+            response.sendError(500, "Unable to login.");
         }
     }
 }

@@ -1,4 +1,3 @@
-
 package com.workconnect.controller;
 
 import java.io.IOException;
@@ -22,32 +21,50 @@ public class AdminBookingsServlet extends HttpServlet {
                          HttpServletResponse response)
             throws ServletException, IOException {
 
+        // Step 1: Prevent browser caching
+
+        response.setHeader("Cache-Control", "no-store");
+
+        // Step 2: Retrieve existing session
+
         HttpSession session = request.getSession(false);
 
-        if (session == null
-                || !"ADMIN".equals(session.getAttribute("role"))
-                || session.getAttribute("adminId") == null) {
+        // Step 3: Verify administrator authorization
+
+        if (session == null ||
+            !"ADMIN".equals(session.getAttribute("role")) ||
+            !(session.getAttribute("adminId")
+                instanceof Integer adminId) ||
+            adminId <= 0) {
 
             response.sendRedirect(
-                request.getContextPath() + "/admin/login.jsp");
+                request.getContextPath()
+                + "/admin/login.jsp");
 
             return;
         }
 
-        response.setHeader("Cache-Control", "no-store");
-
         try {
 
+            // Step 4: Retrieve all bookings
+
             request.setAttribute(
-                "bookings", dao.getAllBookings());
+                    "bookings", dao.getAllBookings());
+
+            // Step 5: Forward to protected JSP
 
             request.getRequestDispatcher(
-                "/WEB-INF/admin/bookings.jsp")
-                .forward(request, response);
+                    "/WEB-INF/admin/bookings.jsp")
+                   .forward(request, response);
 
         } catch (SQLException e) {
 
-            throw new ServletException(e);
+            // Step 6: Handle database errors
+
+            log("Unable to retrieve bookings", e);
+
+            response.sendError(500,
+                    "Unable to load booking details.");
         }
     }
 }

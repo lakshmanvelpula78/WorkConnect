@@ -9,14 +9,24 @@
     <meta name="viewport" 
           content="width=device-width, initial-scale=1.0">
 
-    <title>WorkConnect | Find Skilled Workers</title>
-
+    <title>WorkConnect | Student Project Demo</title>
     <link rel="stylesheet" 
           href="css/style.css">
 </head>
 
 <body>
+<div style="background:#fff3cd;
+            color:#664d03;
+            padding:12px;
+            text-align:center;
+            font-size:14px;">
 
+    WorkConnect is an educational student project.
+    This website is for demonstration and testing purposes.
+    No real payments are processed.
+    Please use test information only.
+
+</div>
     <!-- Navigation Bar -->
     <header>
         <div class="logo">WorkConnect</div>
@@ -34,8 +44,8 @@
 
         <h1>Find Skilled Workers Near You</h1>
 
-        <p>Book reliable professionals for your everyday needs.</p>
-
+        <p>Explore a demonstration platform for finding
+and booking skilled workers.</p>
         <div class="search-box">
 
             <input type="text" id="location"
@@ -174,28 +184,43 @@
     </section>
 
     <!-- About Section -->
-    <section class="about" id="about">
+<section class="about" id="about">
 
-        <h2>About WorkConnect</h2>
+    <h2>About WorkConnect</h2>
 
-        <p>
-            WorkConnect is an online platform that connects
-            customers with skilled workers. Our goal is to
-            provide convenient access to services while
-            creating employment opportunities for workers.
-        </p>
+    <p>
+        WorkConnect is a student-developed Java Full Stack
+        project designed to demonstrate an online worker
+        booking system.
+    </p>
 
-    </section>
+    <p>
+        This application demonstrates customer registration,
+        worker management, admin approval, service booking
+        and simulated payments.
+    </p>
 
+    <p>
+        This is an educational prototype and not a
+        commercial service. No real financial
+        transactions are processed.
+    </p>
+
+</section>
     <!-- Footer -->
-    <footer id="contact">
+<footer id="contact">
 
-        <h3>WorkConnect</h3>
-        <p>Connecting People with Skills</p>
-        <p>&copy; 2026 WorkConnect. All Rights Reserved.</p>
+    <h3>WorkConnect</h3>
 
-    </footer>
+    <p>Connecting People with Skills</p>
 
+    <p>Educational Student Project</p>
+
+    <p>For Demonstration Purposes Only</p>
+
+    <p>&copy; 2026 WorkConnect</p>
+
+</footer>
     <script src="js/script.js"></script>
 
 </body>

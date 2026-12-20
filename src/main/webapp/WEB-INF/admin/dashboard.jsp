@@ -1,17 +1,61 @@
-<%@ page language="java" contentType="text/html; charset=UTF-8"
-    pageEncoding="UTF-8"%>
 
-    
+<%@ page language="java"
+    contentType="text/html; charset=UTF-8"
+    pageEncoding="UTF-8" %>
 
+<%
+    response.setHeader("Cache-Control", "no-store");
+
+    // Verify administrator authorization
+    Object adminIdObj = session.getAttribute("adminId");
+
+    if (!"ADMIN".equals(session.getAttribute("role")) ||
+        !(adminIdObj instanceof Integer) ||
+        ((Integer) adminIdObj) <= 0) {
+
+        response.sendRedirect(
+            request.getContextPath() + "/admin/login.jsp");
+
+        return;
+    }
+
+    // Validate admin token
+    Object token = session.getAttribute("adminToken");
+
+    if (!(token instanceof String) ||
+        ((String) token).isEmpty()) {
+
+        response.sendError(403);
+        return;
+    }
+
+    String adminToken = (String) token;
+%>
+
+<%!
+    private String escapeHtml(String value) {
+
+        if (value == null) return "";
+
+        return value.replace("&", "&amp;")
+                    .replace("<", "&lt;")
+                    .replace(">", "&gt;")
+                    .replace("\"", "&quot;")
+                    .replace("'", "&#39;");
+    }
+%>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
 
     <meta charset="UTF-8">
 
-    <title>Admin Dashboard | WorkConnect</title>
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard | WorkConnect Demo</title>
 
     <link rel="stylesheet"
           href="${pageContext.request.contextPath}/css/dashboard.css">
@@ -22,13 +66,16 @@
 
 <header>
 
-    <div class="logo">WorkConnect Admin</div>
+    <div class="logo">
+        WorkConnect Admin
+    </div>
 
     <form action="${pageContext.request.contextPath}/admin/logout"
           method="post">
 
-        <input type="hidden" name="adminToken"
-               value="${sessionScope.adminToken}">
+        <input type="hidden"
+               name="adminToken"
+               value="<%= escapeHtml(adminToken) %>">
 
         <button class="logout" type="submit">
             Logout
@@ -46,32 +93,26 @@
         Dashboard
     </a>
 
-    
-
-<a href="${pageContext.request.contextPath}/admin/workers">
-    Manage Workers
-</a>
     <a href="${pageContext.request.contextPath}/admin/workers">
-    Worker Approvals
-</a>
+        Manage Workers
+    </a>
 
-<a href="${pageContext.request.contextPath}/admin/users">
+    <a href="${pageContext.request.contextPath}/admin/workers">
+        Worker Approvals
+    </a>
 
-    👥 Manage Users
+    <a href="${pageContext.request.contextPath}/admin/users">
+        👥 Manage Users
+    </a>
 
-</a>
+    <a href="${pageContext.request.contextPath}/admin/bookings">
+        📋 Manage Bookings
+    </a>
 
-<a href="${pageContext.request.contextPath}/admin/bookings">
+    <a href="${pageContext.request.contextPath}/admin/payments">
+        💳 Manage Demo Payments
+    </a>
 
-    📋 Manage Bookings
-
-</a>
-
-<a href="${pageContext.request.contextPath}/admin/payments">
-
-    💳 Manage Payments
-
-</a>
 </div>
 
 <main>
@@ -80,9 +121,33 @@
 
         <h1>Welcome, Administrator!</h1>
 
-        <p>Manage the WorkConnect platform.</p>
+        <p>Manage the WorkConnect educational platform.</p>
 
     </section>
+
+    <!-- Educational project notice -->
+
+    <div style="background:#fff3cd;
+                color:#664d03;
+                padding:15px;
+                border-radius:8px;
+                margin:15px 0;">
+
+        <strong>Educational Project Demo</strong>
+
+        <p>
+            WorkConnect is a student project intended
+            for demonstration and testing purposes.
+
+            Worker approvals, bookings and payments
+            are for demonstration only.
+
+            No real financial transactions are processed.
+        </p>
+
+    </div>
+
+    <!-- Dashboard statistics -->
 
     <div class="cards">
 
@@ -120,21 +185,66 @@
 
     </div>
 
+    <!-- Worker management -->
+
     <section class="profile-section">
 
         <h2>Worker Management</h2>
 
         <p>
-            Review professional profiles and approve
-            workers before displaying them to customers.
+            Review worker profiles and approve or reject
+            them before displaying approved workers
+            to customers.
         </p>
 
-        <p>Worker approval functionality is coming next.</p>
+        <a href="${pageContext.request.contextPath}/admin/workers">
+            Manage Worker Approvals
+        </a>
+
+    </section>
+
+    <!-- Administrator responsibilities -->
+
+    <section class="profile-section">
+
+        <h2>Administrator Responsibilities</h2>
+
+        <p>Review registered customer accounts.</p>
+
+        <p>Manage worker profiles and approvals.</p>
+
+        <p>Monitor customer and worker bookings.</p>
+
+        <p>Monitor simulated payment transactions.</p>
+
+        <p>Protect customer and worker information.</p>
+
+    </section>
+
+    <!-- Privacy notice -->
+
+    <section class="profile-section">
+
+        <h2>Privacy and Security</h2>
+
+        <p>
+            This dashboard is restricted to authorized
+            administrators.
+        </p>
+
+        <p>
+            Do not share customer information,
+            passwords or confidential account details.
+        </p>
+
+        <p>
+            Always log out after completing your work.
+        </p>
 
     </section>
 
 </main>
 
 </body>
+
 </html>
-    

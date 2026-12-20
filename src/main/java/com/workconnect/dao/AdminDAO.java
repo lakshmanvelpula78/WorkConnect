@@ -1,12 +1,10 @@
-
 package com.workconnect.dao;
 
 import java.sql.*;
 import java.util.List;
 import java.util.ArrayList;
+
 import com.workconnect.model.AdminUser;
-import java.util.ArrayList;
-import java.util.List;
 import com.workconnect.model.AdminPayment;
 import com.workconnect.model.AdminBooking;
 import com.workconnect.model.WorkerReview;
@@ -16,7 +14,7 @@ import com.workconnect.util.PasswordUtil;
 
 public class AdminDAO {
 
-    // Create administrator account
+    // 1. Create administrator account
 
     public void createAdmin(String name, String email,
                             String password)
@@ -39,7 +37,7 @@ public class AdminDAO {
         }
     }
 
-    // Admin login
+    // 2. Admin login
 
     public int login(String email, String password)
             throws SQLException {
@@ -58,7 +56,8 @@ public class AdminDAO {
 
                 if (rs.next()) {
 
-                    if (PasswordUtil.verify(password,
+                    if (PasswordUtil.verify(
+                            password,
                             rs.getString("password_hash"))) {
 
                         return rs.getInt("id");
@@ -70,7 +69,7 @@ public class AdminDAO {
         return -1;
     }
 
-    // Dashboard statistics
+    // 3. Common method for dashboard statistics
 
     private int count(String sql) throws SQLException {
 
@@ -88,27 +87,39 @@ public class AdminDAO {
         return 0;
     }
 
+    // 4. Count registered customers
+
     public int countUsers() throws SQLException {
 
         return count("SELECT COUNT(*) FROM users");
     }
+
+    // 5. Count total worker profiles
 
     public int countWorkers() throws SQLException {
 
         return count("SELECT COUNT(*) FROM workers");
     }
 
+    // 6. Count pending workers
+
     public int countPendingWorkers() throws SQLException {
 
         return count("SELECT COUNT(*) FROM workers "
-                   + "WHERE approved=0");
+                   + "WHERE approval_status='PENDING'");
     }
+
+    // 7. Count approved workers
 
     public int countApprovedWorkers() throws SQLException {
 
         return count("SELECT COUNT(*) FROM workers "
-                   + "WHERE approved=1");
+                   + "WHERE approved=1 "
+                   + "AND approval_status='APPROVED'");
     }
+
+    // 8. Retrieve all workers
+
     public List<WorkerReview> getAllWorkers()
             throws SQLException {
 
@@ -118,7 +129,7 @@ public class AdminDAO {
             SELECT w.*, a.email
             FROM workers w
             INNER JOIN worker_accounts a
-            ON w.account_id = a.id
+                ON w.account_id = a.id
             ORDER BY w.id DESC
             """;
 
@@ -147,14 +158,22 @@ public class AdminDAO {
 
                 workers.add(worker);
             }
-            
         }
 
         return workers;
     }
+
+    // 9. Approve or reject worker
+
     public boolean updateWorkerStatus(
             int workerId, String status)
             throws SQLException {
+
+        if (workerId <= 0) {
+
+            throw new IllegalArgumentException(
+                    "Invalid worker ID");
+        }
 
         if (!"APPROVED".equals(status) &&
             !"REJECTED".equals(status)) {
@@ -183,7 +202,8 @@ public class AdminDAO {
             return ps.executeUpdate() > 0;
         }
     }
- // Retrieve all registered customers
+
+    // 10. Retrieve all registered customers
 
     public List<AdminUser> getAllUsers()
             throws SQLException {
@@ -219,112 +239,112 @@ public class AdminDAO {
         return users;
     }
 
- // Retrieve all customer bookings
+    // 11. Retrieve all customer bookings
 
- public List<AdminBooking> getAllBookings()
-         throws SQLException {
+    public List<AdminBooking> getAllBookings()
+            throws SQLException {
 
-     List<AdminBooking> bookings = new ArrayList<>();
+        List<AdminBooking> bookings = new ArrayList<>();
 
-     String sql = """
-         SELECT b.id,
-                u.name AS customer_name,
-                w.name AS worker_name,
-                w.category,
-                b.booking_date,
-                b.booking_time,
-                b.hours,
-                b.total_amount,
-                b.status
-         FROM bookings b
-         INNER JOIN users u
-             ON b.user_id = u.id
-         INNER JOIN workers w
-             ON b.worker_id = w.id
-         ORDER BY b.id DESC
-         """;
+        String sql = """
+            SELECT b.id,
+                   u.name AS customer_name,
+                   w.name AS worker_name,
+                   w.category,
+                   b.booking_date,
+                   b.booking_time,
+                   b.hours,
+                   b.total_amount,
+                   b.status
+            FROM bookings b
+            INNER JOIN users u
+                ON b.user_id = u.id
+            INNER JOIN workers w
+                ON b.worker_id = w.id
+            ORDER BY b.id DESC
+            """;
 
-     try (
-         Connection con = DBConnection.getConnection();
-         PreparedStatement ps = con.prepareStatement(sql);
-         ResultSet rs = ps.executeQuery()
-     ) {
+        try (
+            Connection con = DBConnection.getConnection();
+            PreparedStatement ps = con.prepareStatement(sql);
+            ResultSet rs = ps.executeQuery()
+        ) {
 
-         while (rs.next()) {
+            while (rs.next()) {
 
-             bookings.add(new AdminBooking(
+                bookings.add(new AdminBooking(
 
-                 rs.getInt("id"),
-                 rs.getString("customer_name"),
-                 rs.getString("worker_name"),
-                 rs.getString("category"),
-                 rs.getDate("booking_date").toLocalDate(),
-                 rs.getTime("booking_time").toLocalTime(),
-                 rs.getInt("hours"),
-                 rs.getBigDecimal("total_amount"),
-                 rs.getString("status")
+                    rs.getInt("id"),
+                    rs.getString("customer_name"),
+                    rs.getString("worker_name"),
+                    rs.getString("category"),
+                    rs.getDate("booking_date").toLocalDate(),
+                    rs.getTime("booking_time").toLocalTime(),
+                    rs.getInt("hours"),
+                    rs.getBigDecimal("total_amount"),
+                    rs.getString("status")
 
-             ));
-         }
-     }
+                ));
+            }
+        }
 
-     return bookings;
- }
+        return bookings;
+    }
 
-//Retrieve all payment transactions
+    // 12. Retrieve all demo payment transactions
 
-public List<AdminPayment> getAllPayments()
-      throws SQLException {
+    public List<AdminPayment> getAllPayments()
+            throws SQLException {
 
-  List<AdminPayment> payments = new ArrayList<>();
+        List<AdminPayment> payments = new ArrayList<>();
 
-  String sql = """
-      SELECT p.id,
-             p.booking_id,
-             u.name AS customer_name,
-             w.name AS worker_name,
-             p.amount,
-             p.payment_method,
-             p.transaction_id,
-             p.payment_status,
-             p.paid_at
-      FROM payments p
-      INNER JOIN bookings b
-          ON p.booking_id = b.id
-      INNER JOIN users u
-          ON b.user_id = u.id
-      INNER JOIN workers w
-          ON b.worker_id = w.id
-      ORDER BY p.id DESC
-      """;
+        String sql = """
+            SELECT p.id,
+                   p.booking_id,
+                   u.name AS customer_name,
+                   w.name AS worker_name,
+                   p.amount,
+                   p.payment_method,
+                   p.transaction_id,
+                   p.payment_status,
+                   p.paid_at
+            FROM payments p
+            INNER JOIN bookings b
+                ON p.booking_id = b.id
+            INNER JOIN users u
+                ON b.user_id = u.id
+            INNER JOIN workers w
+                ON b.worker_id = w.id
+            ORDER BY p.id DESC
+            """;
 
-  try (
-      Connection con = DBConnection.getConnection();
-      PreparedStatement ps = con.prepareStatement(sql);
-      ResultSet rs = ps.executeQuery()
-  ) {
+        try (
+            Connection con = DBConnection.getConnection();
+            PreparedStatement ps = con.prepareStatement(sql);
+            ResultSet rs = ps.executeQuery()
+        ) {
 
-      while (rs.next()) {
+            while (rs.next()) {
 
-          Timestamp paidAt = rs.getTimestamp("paid_at");
+                Timestamp paidAt = rs.getTimestamp("paid_at");
 
-          payments.add(new AdminPayment(
+                payments.add(new AdminPayment(
 
-              rs.getInt("id"),
-              rs.getInt("booking_id"),
-              rs.getString("customer_name"),
-              rs.getString("worker_name"),
-              rs.getBigDecimal("amount"),
-              rs.getString("payment_method"),
-              rs.getString("transaction_id"),
-              rs.getString("payment_status"),
-              paidAt == null ? null : paidAt.toLocalDateTime()
+                    rs.getInt("id"),
+                    rs.getInt("booking_id"),
+                    rs.getString("customer_name"),
+                    rs.getString("worker_name"),
+                    rs.getBigDecimal("amount"),
+                    rs.getString("payment_method"),
+                    rs.getString("transaction_id"),
+                    rs.getString("payment_status"),
+                    paidAt == null
+                        ? null : paidAt.toLocalDateTime()
 
-          ));
-      }
-  }
+                ));
+            }
+        }
 
-  return payments;
-}
-
+        return payments;
+    }
 }

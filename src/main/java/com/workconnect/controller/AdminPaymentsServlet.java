@@ -1,4 +1,3 @@
-
 package com.workconnect.controller;
 
 import java.io.IOException;
@@ -25,32 +24,46 @@ public class AdminPaymentsServlet extends HttpServlet {
                          HttpServletResponse response)
             throws ServletException, IOException {
 
+        // Step 1: Prevent browser caching
+
+        response.setHeader("Cache-Control", "no-store");
+
+        // Step 2: Retrieve existing session
+
         HttpSession session = request.getSession(false);
 
-        if (session == null
-                || !"ADMIN".equals(session.getAttribute("role"))
-                || session.getAttribute("adminId") == null) {
+        // Step 3: Verify administrator authorization
+
+        if (session == null ||
+            !"ADMIN".equals(session.getAttribute("role")) ||
+            !(session.getAttribute("adminId")
+                instanceof Integer adminId) ||
+            adminId <= 0) {
 
             response.sendRedirect(
-                request.getContextPath() + "/admin/login.jsp");
+                request.getContextPath()
+                + "/admin/login.jsp");
 
             return;
         }
 
-        response.setHeader("Cache-Control", "no-store");
-
         try {
 
+            // Step 4: Retrieve demo payment transactions
+
             List<AdminPayment> payments =
-                dao.getAllPayments();
+                    dao.getAllPayments();
 
             BigDecimal totalAmount = BigDecimal.ZERO;
 
             int successfulPayments = 0;
 
+            // Step 5: Calculate payment statistics
+
             for (AdminPayment payment : payments) {
 
-                if ("SUCCESS".equals(payment.paymentStatus())) {
+                if ("SUCCESS".equals(
+                        payment.paymentStatus())) {
 
                     totalAmount =
                         totalAmount.add(payment.amount());
@@ -59,23 +72,36 @@ public class AdminPaymentsServlet extends HttpServlet {
                 }
             }
 
-            request.setAttribute("payments", payments);
-
-            request.setAttribute("totalAmount", totalAmount);
+            // Step 6: Set JSP attributes
 
             request.setAttribute(
-                "successfulPayments", successfulPayments);
+                    "payments", payments);
 
             request.setAttribute(
-                "totalTransactions", payments.size());
+                    "totalAmount", totalAmount);
+
+            request.setAttribute(
+                    "successfulPayments",
+                    successfulPayments);
+
+            request.setAttribute(
+                    "totalTransactions",
+                    payments.size());
+
+            // Step 7: Forward to protected JSP
 
             request.getRequestDispatcher(
-                "/WEB-INF/admin/payments.jsp")
-                .forward(request, response);
+                    "/WEB-INF/admin/payments.jsp")
+                   .forward(request, response);
 
         } catch (SQLException e) {
 
-            throw new ServletException(e);
+            // Step 8: Handle database errors securely
+
+            log("Unable to retrieve demo payments", e);
+
+            response.sendError(500,
+                    "Unable to load payment details.");
         }
     }
 }

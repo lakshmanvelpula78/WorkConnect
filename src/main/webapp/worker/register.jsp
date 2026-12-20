@@ -1,7 +1,9 @@
 <%@ page language="java" contentType="text/html; charset=UTF-8"
     pageEncoding="UTF-8"%>
 
-
+<%
+    response.setHeader("Cache-Control", "no-store");
+%>
 
 <!DOCTYPE html>
 <html>
@@ -12,7 +14,7 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Worker Registration | WorkConnect</title>
+    <title>Worker Registration | WorkConnect Demo</title>
 
     <link rel="stylesheet"
           href="${pageContext.request.contextPath}/css/auth.css">
@@ -29,14 +31,35 @@
 
     <h2>Worker Registration</h2>
 
-    <p>Join WorkConnect and find new job opportunities</p>
+    <p>Create a demonstration worker account</p>
 
-    <div class="error">${error}</div>
+    <div style="background:#fff3cd;
+                color:#664d03;
+                padding:12px;
+                border-radius:6px;
+                margin-bottom:15px;
+                font-size:13px;">
+
+        WorkConnect is an educational student project.
+        Please use test information and a unique password.
+        No real employment or payments are provided.
+
+    </div>
+
+    <% if (request.getAttribute("error") != null) { %>
+
+        <div class="error">
+            Registration unsuccessful.
+            Please check your details and try again.
+        </div>
+
+    <% } %>
 
     <% if ("1".equals(request.getParameter("registered"))) { %>
 
         <div class="success">
-            Registration successful! You can now proceed to login.
+            Registration successful!
+            You can now proceed to login.
         </div>
 
     <% } %>
@@ -44,30 +67,44 @@
     <form action="${pageContext.request.contextPath}/worker/register"
           method="post">
 
-        <label>Email Address</label>
+        <label for="email">Email Address</label>
 
         <input type="email"
+               id="email"
                name="email"
-               placeholder="Enter your email"
+               placeholder="Enter test email"
                maxlength="150"
                required>
 
-        <label>Password</label>
+        <label for="password">Password</label>
 
         <input type="password"
+               id="password"
                name="password"
-               placeholder="Enter password"
+               placeholder="Enter unique test password"
                minlength="8"
                maxlength="128"
+               autocomplete="new-password"
                required>
 
-        <label>Confirm Password</label>
+        <label for="confirmPassword">Confirm Password</label>
 
         <input type="password"
+               id="confirmPassword"
                name="confirmPassword"
                placeholder="Confirm password"
+               minlength="8"
                maxlength="128"
+               autocomplete="new-password"
                required>
+
+        <p style="font-size:12px; margin:12px 0;">
+
+            Account information is stored in the WorkConnect
+            database for educational testing purposes.
+            Do not submit sensitive personal information.
+
+        </p>
 
         <button type="submit">
             Register
@@ -91,4 +128,3 @@
 
 </body>
 </html>
-    
